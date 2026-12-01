@@ -57,6 +57,12 @@ $PYTHON_BIN -m pip install --upgrade pip setuptools wheel --break-system-package
 $PYTHON_BIN -m pip install -r requirements.txt --break-system-packages 2>/dev/null || \
   $PYTHON_BIN -m pip install -r requirements.txt
 
+echo "==> [5/8] Ganti OpenCV ke headless untuk Linux (post-install)"
+$PYTHON_BIN -m pip uninstall -y opencv-python opencv-contrib-python opencv-python-headless --break-system-packages 2>/dev/null || \
+  $PYTHON_BIN -m pip uninstall -y opencv-python opencv-contrib-python opencv-python-headless || true
+$PYTHON_BIN -m pip install opencv-python-headless --break-system-packages 2>/dev/null || \
+  $PYTHON_BIN -m pip install opencv-python-headless
+
 APP_PATH="$(pwd)"
 TARGET_USER="${SUDO_USER:-$USER}"
 TARGET_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"

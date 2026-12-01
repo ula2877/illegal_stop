@@ -47,6 +47,7 @@ class App:
         self._petugas_status = "tiada"
         self._vehicle_in_danger = False
         self._last_detection_zone = None
+        self._internet_offline = False
 
         # =========================
         # Petugas alert state
@@ -151,6 +152,7 @@ class App:
         # Network & time
         # =========================
         self.internet.status_changed.connect(self.window.update_internet_status)
+        self.internet.status_changed.connect(self._on_internet_status_changed)
         self.mqtt_sub_worker.message_received.connect(self.window.update_heartbeat_timestamp)
 
         # =========================
@@ -277,7 +279,10 @@ class App:
 
         self.window.update_obstacle_status(obstacle_zone)
         self.mqtt_worker.update_status(obstacle_zone)
-        self.serial_worker.send("1\n" if self._mode == "special" else "2\n")
+        if self._internet_offline:
+            self.serial_worker.send("3\n")
+        else:
+            self.serial_worker.send("1\n" if self._mode == "special" else "2\n")
 
     def _send_special_danger_event(self):
         for cam in self._street_cameras:
@@ -293,6 +298,16 @@ class App:
     def _on_mqtt_sub_status_for_mode(self, status):
         if status.lower() != "online":
             self._set_mode("common")
+
+    def _on_internet_status_changed(self, status):
+        offline = str(status).lower() != "online"
+        self._internet_offline = offline
+        if offline:
+            logger.info("Internet OFFLINE, sending serial 3")
+            self.serial_worker.send("3\n")
+        else:
+            logger.info("Internet ONLINE, restoring mode serial command")
+            self.serial_worker.send("1\n" if self._mode == "special" else "2\n")
 
     def _cancel_petugas_alert(self):
         if self._petugas_alert_timer:
