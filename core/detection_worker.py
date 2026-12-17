@@ -159,7 +159,7 @@ class DetectionWorker(QObject):
 
             detections.append(det)
 
-            if det['label'] == "train":
+            if det["label"] in ("train", "bicycle", "motorbike"):
                 continue
 
             if det["stop_duration"] is not None and det["stop_duration"] >= self.stop_threshold:
@@ -473,7 +473,7 @@ class DetectionWorker(QObject):
             this_cam_in_danger = any(
                 d.get("zone") and "danger" in d["zone"].lower()
                 for d in detections
-                if d.get("label") != "train"
+                if d.get("label") not in ("train", "bicycle", "motorbike")
             )
 
         was_in_danger = cam_name in self._cameras_in_danger
